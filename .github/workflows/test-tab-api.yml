@@ -1,0 +1,29 @@
+name: Test TAB API Access
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test TAB API from GitHub Actions IP
+        run: |
+          echo "Runner IP:"
+          curl -s https://api.ipify.org && echo ""
+
+          echo "Testing TAB API..."
+          STATUS=$(curl -s -o response.json -w "%{http_code}" \
+            "https://api.beta.tab.com.au/v1/tab-info-service/racing/dates/$(date +%Y-%m-%d)/meetings?jurisdiction=NSW" \
+            -H "Accept: application/json" \
+            -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+
+          echo "HTTP Status: $STATUS"
+
+          if [ "$STATUS" = "200" ]; then
+            echo "SUCCESS - TAB API is accessible from GitHub Actions"
+            python3 -c "import json; d=json.load(open('response.json')); print(f'Meetings returned: {len(d.get(\"meetings\", []))}')"
+          else
+            echo "BLOCKED - HTTP $STATUS"
+            cat response.json | head -c 300
+          fi
